@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">vedbhanu Voice</string>
+    <string name="intro">Tap the bubble, speak English, and your words are typed into any app. It works without internet.</string>
+    <string name="step_mic">1. Let it hear you</string>
+    <string name="allow_mic">Allow microphone</string>
+    <string name="mic_done">Microphone allowed</string>
+    <string name="step_access">2. Turn on the bubble</string>
+    <string name="access_why">The bubble needs Accessibility access. It is used to see when a keyboard is open, to find the box you are typing in, and to type your words there. The bubble hides in password boxes. Nothing on your screen is saved or sent.</string>
+    <string name="open_access">Open Accessibility settings</string>
+    <string name="access_done">Bubble is on (open settings)</string>
+    <string name="restricted">If Android says “Restricted setting”: open App info, tap the three dots at the top right, choose “Allow restricted settings”, then turn the bubble on again.</string>
+    <string name="open_info">Open App info</string>
+    <string name="step_try">3. Try it</string>
+    <string name="try_how">Tap the box. When the keyboard opens, the bubble appears. Tap it, speak, and tap it again to stop. Drag it to move it.</string>
+    <string name="try_hint">Tap here, then tap the bubble</string>
+    <string name="words_title">Your own words</string>
+    <string name="words_how">Add the names and terms you use. If the app keeps writing one wrongly, also add what it wrote, and it will write your word instead. The list stays on this phone.</string>
+    <string name="word_hint">Your word, like Airtable</string>
+    <string name="heard_hint">What it wrote by mistake (optional)</string>
+    <string name="add_word">Add word</string>
+    <string name="word_missing">Type a word first</string>
+    <string name="word_row">%1$s (instead of “%2$s”)</string>
+    <string name="remove">Remove</string>
+    <string name="remove_word">Remove %1$s</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy">Speech is turned into text on this phone. The app has no internet permission, so your voice and text cannot leave through it. Recordings are never saved.\n\nSpeech recognition: TinyASR (Apache License 2.0). Speech detection: Silero VAD (MIT License).</string>
+    <string name="access_description">Shows a microphone bubble while a keyboard is open and types what you say into the box you are using. It reads the screen only to find that box and the keyboard, and saves or sends nothing.</string>
+    <string name="bubble_start">Start voice typing</string>
+    <string name="bubble_stop">Stop and type</string>
+    <string name="bubble_working">Working</string>
+    <string name="listening">Listening…</string>
+    <string name="cancel">Cancel</string>
+    <string name="need_mic">Allow the microphone first</string>
+    <string name="limit">Five-minute limit reached</string>
+    <string name="heard_nothing">No speech heard</string>
+    <string name="copied">Copied. Long-press in a text box and choose Paste.</string>
+</resources>

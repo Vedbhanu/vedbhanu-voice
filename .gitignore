@@ -1,0 +1,11 @@
+.gradle/
+build/
+.cxx/
+local.properties
+/third_party/
+/app/src/main/assets/
+/app/src/main/cpp/prebuilt/
+*.jks
+keystore.properties
+.DS_Store
+/keystore.properties
