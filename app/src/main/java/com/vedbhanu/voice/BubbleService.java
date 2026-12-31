@@ -21,7 +21,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 /**
  * Shows the bubble while a keyboard is open and types what was said into the focused field.
@@ -30,18 +29,20 @@ import android.widget.Toast;
 public final class BubbleService extends AccessibilityService implements Dictation.Listener {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable refresh = this::refresh;
+    private final Runnable hidePanel = this::hidePanel;
     private WindowManager wm;
     private Prefs prefs;
     private Dictation dictation;
     private TextInserter inserter;
     private BubbleView bubble;
     private LinearLayout panel;
-    private TextView live;
+    private TextView live, cancel;
     private WindowManager.LayoutParams bubbleAt, panelAt;
     private boolean bubbleShown, panelShown;
     private int size, keyboardTop;
 
     @Override protected void onServiceConnected() {
+        tearDown(); // Android can reconnect the same service object after dropping its windows
         wm = getSystemService(WindowManager.class);
         prefs = new Prefs(this);
         dictation = new Dictation(this);
@@ -62,17 +63,24 @@ public final class BubbleService extends AccessibilityService implements Dictati
     @Override public void onInterrupt() { }
 
     @Override public boolean onUnbind(Intent i) {
+        tearDown();
+        return super.onUnbind(i);
+    }
+
+    private void tearDown() {
         main.removeCallbacks(refresh);
+        main.removeCallbacks(hidePanel);
         if (dictation != null) dictation.shutdown();
+        dictation = null;
         hide(bubble, bubbleShown);
         hide(panel, panelShown);
         bubbleShown = panelShown = false;
-        return super.onUnbind(i);
     }
 
     // ---- When and where the bubble shows
 
     private void refresh() {
+        if (dictation == null) return;
         Rect keyboard = keyboard();
         if (keyboard != null) keyboardTop = keyboard.top;
         boolean wanted = dictation.busy() || (keyboard != null && !inPasswordField());
@@ -137,18 +145,40 @@ public final class BubbleService extends AccessibilityService implements Dictati
             return;
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            toast(getString(R.string.need_mic));
+            say(getString(R.string.need_mic));
             startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return;
         }
-        live.setText(R.string.listening);
         bubble.setState(BubbleView.State.LISTENING);
-        placePanel();
-        if (!panelShown) {
-            wm.addView(panel, panelAt);
-            panelShown = true;
-        }
+        showPanel(getString(R.string.listening), true);
         dictation.start("en", new WordList(prefs.words()), this);
+    }
+
+    /** A short message in our own card: Android drops toasts from apps without notification permission. */
+    private void say(String message) {
+        if (dictation.busy()) {
+            live.setText(message);
+            return;
+        }
+        showPanel(message, false);
+        main.postDelayed(hidePanel, 3500);
+    }
+
+    private void showPanel(String text, boolean cancellable) {
+        main.removeCallbacks(hidePanel);
+        live.setText(text);
+        cancel.setVisibility(cancellable ? View.VISIBLE : View.GONE);
+        panel.setPadding(dp(16), dp(12), dp(16), dp(cancellable ? 4 : 12));
+        placePanel();
+        if (panelShown) return;
+        wm.addView(panel, panelAt);
+        panelShown = true;
+    }
+
+    private void hidePanel() {
+        main.removeCallbacks(hidePanel);
+        hide(panel, panelShown);
+        panelShown = false;
     }
 
     private void cancel() {
@@ -158,8 +188,7 @@ public final class BubbleService extends AccessibilityService implements Dictati
 
     private void idle() {
         bubble.setState(BubbleView.State.IDLE);
-        hide(panel, panelShown);
-        panelShown = false;
+        hidePanel();
         refresh();
     }
 
@@ -168,13 +197,13 @@ public final class BubbleService extends AccessibilityService implements Dictati
 
     @Override public void onLimit() {
         bubble.setState(BubbleView.State.WORKING);
-        toast(getString(R.string.limit));
+        say(getString(R.string.limit));
     }
 
     @Override public void onDone(String text, String error) {
         idle();
-        if (text.isEmpty()) toast(error != null ? error : getString(R.string.heard_nothing));
-        else if (inserter.insert(text) == TextInserter.Result.COPIED) toast(getString(R.string.copied));
+        if (text.isEmpty()) say(error != null ? error : getString(R.string.heard_nothing));
+        else if (inserter.insert(text) == TextInserter.Result.COPIED) say(getString(R.string.copied));
     }
 
     // ---- Windows
@@ -194,7 +223,7 @@ public final class BubbleService extends AccessibilityService implements Dictati
         live.setEllipsize(TextUtils.TruncateAt.START);
         live.setGravity(Gravity.BOTTOM);
         panel.addView(live, new LinearLayout.LayoutParams(-1, -2));
-        TextView cancel = new TextView(this);
+        cancel = new TextView(this);
         cancel.setText(R.string.cancel);
         cancel.setTextColor(0xFFFFB81C);
         cancel.setTextSize(15);
@@ -231,7 +260,14 @@ public final class BubbleService extends AccessibilityService implements Dictati
         return p;
     }
 
-    private void hide(View v, boolean shown) { if (shown) wm.removeView(v); }
+    private void hide(View v, boolean shown) {
+        if (!shown) return;
+        try {
+            wm.removeViewImmediate(v);
+        } catch (IllegalArgumentException alreadyGone) {
+            // Android removed the window when it disconnected the service
+        }
+    }
 
     @SuppressWarnings("deprecation") // the replacement needs Android 11
     private DisplayMetrics screen() {
@@ -241,5 +277,4 @@ public final class BubbleService extends AccessibilityService implements Dictati
     }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
-    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
 }

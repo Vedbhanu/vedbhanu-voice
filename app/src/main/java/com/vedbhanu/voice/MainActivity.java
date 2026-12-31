@@ -12,8 +12,10 @@ import android.provider.Settings;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.WindowInsets;
+import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -34,16 +36,18 @@ public final class MainActivity extends Activity {
         page.setPadding(dp(24), dp(24), dp(24), dp(32));
         ScrollView scroll = new ScrollView(this);
         scroll.addView(page);
-        scroll.setClipToPadding(false);
+        FrameLayout frame = new FrameLayout(this); // takes the padding, so the scroll area ends at the keyboard
+        frame.addView(scroll);
         if (Build.VERSION.SDK_INT >= 30) {
-            scroll.setOnApplyWindowInsetsListener((v, in) -> {
+            frame.setOnApplyWindowInsetsListener((v, in) -> {
                 android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime()
                         | WindowInsets.Type.displayCutout());
                 v.setPadding(i.left, i.top, i.right, i.bottom);
+                reveal();
                 return WindowInsets.CONSUMED;
             });
         }
-        setContentView(scroll);
+        setContentView(frame);
 
         text(R.string.app_name, 28, true, 0);
         text(R.string.intro, 16, false, 4);
@@ -72,7 +76,7 @@ public final class MainActivity extends Activity {
         text(R.string.words_how, 15, false, 4);
         EditText word = input(R.string.word_hint, 1);
         EditText heard = input(R.string.heard_hint, 1);
-        button(R.string.add_word, () -> {
+        Button addWord = button(R.string.add_word, () -> {
             String w = clean(word), h = clean(heard);
             if (w.isEmpty()) {
                 word.setError(getString(R.string.word_missing));
@@ -85,6 +89,9 @@ public final class MainActivity extends Activity {
             word.requestFocus();
             showWords();
         });
+        word.setImeOptions(EditorInfo.IME_ACTION_NEXT);
+        heard.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        heard.setOnEditorActionListener((v, action, key) -> action == EditorInfo.IME_ACTION_DONE && addWord.performClick());
         saved = new LinearLayout(this);
         saved.setOrientation(LinearLayout.VERTICAL);
         add(saved, -1, 8);
@@ -92,6 +99,14 @@ public final class MainActivity extends Activity {
 
         text(R.string.privacy_title, 18, true, 28);
         text(R.string.privacy, 15, false, 4);
+    }
+
+    /** Keeps the box being typed in, and the button under it, above the keyboard once the layout has settled. */
+    private void reveal() {
+        page.postDelayed(() -> {
+            android.view.View f = page.findFocus();
+            if (f != null) f.requestRectangleOnScreen(new android.graphics.Rect(0, 0, f.getWidth(), f.getHeight() + dp(130)));
+        }, 250);
     }
 
     private static String clean(EditText e) {
@@ -174,8 +189,13 @@ public final class MainActivity extends Activity {
     private EditText input(int hint, int lines) {
         EditText e = new EditText(this);
         e.setHint(hint);
-        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        e.setMinLines(lines);
+        e.setOnFocusChangeListener((v, focused) -> { if (focused) reveal(); });
+        if (lines == 1) {
+            e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        } else {
+            e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+            e.setMinLines(lines);
+        }
         add(e, -1, 8);
         return e;
     }
