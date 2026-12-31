@@ -40,3 +40,5 @@ scripts/prepare.sh
 
 - Speech recognition: [TinyASR](https://github.com/dkaraush/tinyasr), Apache License 2.0
 - Speech detection: [Silero VAD](https://github.com/snakers4/silero-vad), MIT License
+
+Full licence texts are in `licenses/` and inside the app file. The speech model was trained mainly on [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (CC BY 3.0).

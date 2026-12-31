@@ -17,7 +17,7 @@ fi
 mkdir -p app/src/main/assets app/src/main/cpp/prebuilt
 gunzip -c $SRC/models/$MODEL.tzf.gz > app/src/main/assets/model.tzf
 gunzip -c $SRC/models/silero_vad.onnx.gz > app/src/main/assets/vad.onnx
-cp $SRC/LICENSE app/src/main/assets/tinyasr-LICENSE.txt
+cp licenses/*.txt app/src/main/assets/
 HOST=$(ls "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt" | head -1)
 BIN="$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/$HOST/bin"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$BIN/aarch64-linux-android26-clang"
