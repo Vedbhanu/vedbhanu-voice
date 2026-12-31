@@ -12,7 +12,7 @@ final class MicInput implements AudioInput {
     private final AudioRecord rec;
     private short[] buf = new short[0];
 
-    @SuppressLint("MissingPermission") // checked by BubbleService before listening starts
+    @SuppressLint("MissingPermission") // checked by VoiceKeyboard before listening starts
     MicInput() throws IOException {
         int min = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
         rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000, AudioFormat.CHANNEL_IN_MONO,

@@ -1,32 +1,22 @@
 package com.vedbhanu.voice;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 
-/** The round button. Tap to talk, tap again to stop, drag to move. */
-@SuppressLint("ViewConstructor")
-final class BubbleView extends View {
+/** The round button. Tap to talk, tap again to stop. */
+final class MicView extends View {
     enum State { IDLE, LISTENING, WORKING }
-    interface Drag { void moved(int dx, int dy, boolean finished); }
 
     private static final int DARK = 0xFF15171A, AMBER = 0xFFFFB81C;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Drag drag;
-    private final int slop;
     private State state = State.IDLE;
-    private float level, downX, downY, lastX, lastY;
-    private boolean dragging;
+    private float level;
 
-    BubbleView(Context c, Drag d) {
+    MicView(Context c) {
         super(c);
-        drag = d;
-        slop = ViewConfiguration.get(c).getScaledTouchSlop();
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeCap(Paint.Cap.ROUND);
         setClickable(true);
@@ -34,10 +24,10 @@ final class BubbleView extends View {
     }
 
     void setState(State s) {
+        if (state != s) level = 0;
         state = s;
-        level = 0;
-        setContentDescription(getContext().getString(s == State.IDLE ? R.string.bubble_start
-                : s == State.LISTENING ? R.string.bubble_stop : R.string.bubble_working));
+        setContentDescription(getContext().getString(s == State.IDLE ? R.string.mic_start
+                : s == State.LISTENING ? R.string.mic_stop : R.string.mic_working));
         invalidate();
     }
 
@@ -74,32 +64,4 @@ final class BubbleView extends View {
             c.drawLine(m, m + r * 0.34f, m, m + r * 0.54f, line);
         }
     }
-
-    @Override public boolean onTouchEvent(MotionEvent e) {
-        switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                downX = lastX = e.getRawX();
-                downY = lastY = e.getRawY();
-                dragging = false;
-                return true;
-            case MotionEvent.ACTION_MOVE:
-                if (!dragging && Math.hypot(e.getRawX() - downX, e.getRawY() - downY) > slop) dragging = true;
-                if (dragging) {
-                    drag.moved(Math.round(e.getRawX() - lastX), Math.round(e.getRawY() - lastY), false);
-                    lastX = e.getRawX();
-                    lastY = e.getRawY();
-                }
-                return true;
-            case MotionEvent.ACTION_UP:
-                if (dragging) drag.moved(0, 0, true); else performClick();
-                return true;
-            case MotionEvent.ACTION_CANCEL:
-                if (dragging) drag.moved(0, 0, true);
-                return true;
-            default:
-                return super.onTouchEvent(e);
-        }
-    }
-
-    @Override public boolean performClick() { return super.performClick(); }
 }

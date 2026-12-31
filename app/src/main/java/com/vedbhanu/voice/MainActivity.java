@@ -2,7 +2,6 @@ package com.vedbhanu.voice;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -13,6 +12,8 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -26,7 +27,7 @@ import java.util.List;
 public final class MainActivity extends Activity {
     private Prefs prefs;
     private LinearLayout page, saved;
-    private Button mic, access;
+    private Button mic, keyboard;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -62,14 +63,13 @@ public final class MainActivity extends Activity {
             }
         });
 
-        text(R.string.step_access, 18, true, 28);
-        text(R.string.access_why, 15, false, 4);
-        access = button(R.string.open_access, () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        text(R.string.restricted, 15, false, 12);
-        button(R.string.open_info, this::openAppInfo);
+        text(R.string.step_keyboard, 18, true, 28);
+        text(R.string.keyboard_why, 15, false, 4);
+        keyboard = button(R.string.open_keyboards, () -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
 
         text(R.string.step_try, 18, true, 28);
         text(R.string.try_how, 15, false, 4);
+        button(R.string.choose, () -> getSystemService(InputMethodManager.class).showInputMethodPicker());
         input(R.string.try_hint, 3);
 
         text(R.string.words_title, 18, true, 28);
@@ -145,11 +145,11 @@ public final class MainActivity extends Activity {
         super.onResume();
         status(mic, checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
                 R.string.allow_mic, R.string.mic_done);
-        String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        ComponentName me = new ComponentName(this, BubbleService.class);
         boolean enabled = false;
-        if (on != null) for (String s : on.split(":")) enabled |= me.equals(ComponentName.unflattenFromString(s));
-        access.setText(enabled ? R.string.access_done : R.string.open_access);
+        for (InputMethodInfo i : getSystemService(InputMethodManager.class).getEnabledInputMethodList()) {
+            enabled |= i.getPackageName().equals(getPackageName());
+        }
+        keyboard.setText(enabled ? R.string.keyboard_done : R.string.open_keyboards);
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) { onResume(); }
